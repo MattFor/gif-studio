@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mattfor.gif-studio</id>
+  <name>GIF Studio</name>
+  <summary>Desktop workbench for seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      GIF Studio cuts local videos or fetched URLs into seamless looping GIFs, animated WebP, and clean MP4 clips.
+      It supports frame-accurate range picking, cutout exclusions, circular Frame 0 rotation for Discord static avatars,
+      rotation and flips, interactive crop guides, and automatic platform size-cap fitting.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.mattfor.gif-studio.desktop</launchable>
+  <url type="homepage">https://github.com/MattFor/gif-studio</url>
+  <developer id="io.github.mattfor">
+    <name>MattFor</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>
