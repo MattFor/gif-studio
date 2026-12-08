@@ -30,7 +30,7 @@ jobs:
       - name: Build and smoke-test AppImage
         run: bash packaging/build-appimage.sh
       - name: Upload AppImage artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-appimage
           path: dist/GIF-Studio-x86_64.AppImage*
@@ -63,7 +63,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-dist | Out-Null
           Compress-Archive -Path dist/gif-studio -DestinationPath release-dist/gif-studio-windows-x86_64.zip
       - name: Upload Windows package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-windows
           path: release-dist/gif-studio-windows-x86_64.zip
@@ -91,7 +91,7 @@ jobs:
           mkdir -p release-dist
           tar -czf release-dist/gif-studio-macos-arm64.tar.gz -C dist "GIF Studio.app"
       - name: Upload macOS package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-macos
           path: release-dist/gif-studio-macos-arm64.tar.gz
