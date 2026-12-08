@@ -127,7 +127,7 @@ jobs:
           awk -v h="## [$v]" 'index($0, h) == 1 {p = 1; next} /^## \[/ {p = 0} p' CHANGELOG.md > release-notes.md
           [ -s release-notes.md ] || echo "GIF Studio $GITHUB_REF_NAME" > release-notes.md
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: GIF Studio ${{ github.ref_name }}
           body_path: release-notes.md
