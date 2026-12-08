@@ -113,7 +113,7 @@ jobs:
           pkg_ver=$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')
           [ "$pkg_ver" = "$tag_ver" ] || { echo "pyproject.toml says $pkg_ver, tag says $tag_ver"; exit 1; }
       - name: Download release artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: package-*
           merge-multiple: true
