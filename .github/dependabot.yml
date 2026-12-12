@@ -1,0 +1,16 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Pinned to the editor's versions (REPO-STANDARD); bump them together with the nvim setup
+      - dependency-name: ruff
+      - dependency-name: basedpyright

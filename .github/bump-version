@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Sync version string outside pyproject.toml (invoked by the release script).
+set -euo pipefail
+
+[ $# -eq 1 ] || {
+    printf 'usage: %s X.Y.Z\n' "$0" >&2
+    exit 2
+}
+
+ver=$1
+sed -i "s/^__version__ = \".*\"/__version__ = \"$ver\"/" src/gif_studio/__init__.py
+grep -q "^__version__ = \"$ver\"$" src/gif_studio/__init__.py

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect x="12" y="12" width="232" height="232" rx="36" fill="#0b1616" stroke="#28797e" stroke-width="10"/>
+  <!-- Film sprocket bars left and right -->
+  <g fill="#1c4447">
+    <rect x="30" y="44" width="18" height="22" rx="4"/>
+    <rect x="30" y="84" width="18" height="22" rx="4"/>
+    <rect x="30" y="150" width="18" height="22" rx="4"/>
+    <rect x="30" y="190" width="18" height="22" rx="4"/>
+    <rect x="208" y="44" width="18" height="22" rx="4"/>
+    <rect x="208" y="84" width="18" height="22" rx="4"/>
+    <rect x="208" y="150" width="18" height="22" rx="4"/>
+    <rect x="208" y="190" width="18" height="22" rx="4"/>
+  </g>
+  <!-- Center frame -->
+  <rect x="64" y="48" width="128" height="160" rx="14" fill="#000808" stroke="#1e3636" stroke-width="6"/>
+  <!-- Seamless loop ring -->
+  <path d="M 96 106 A 38 38 0 1 1 100 156" fill="none" stroke="#3eb7bc" stroke-width="14" stroke-linecap="round"/>
+  <polygon points="82,92 114,96 96,122" fill="#eef6f6"/>
+  <!-- Play / loop center mark -->
+  <polygon points="120,112 146,128 120,144" fill="#eef6f6"/>
+</svg>

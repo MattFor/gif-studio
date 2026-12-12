@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gif-studio"
+version = "1.0.0"
+description = "Cross-platform desktop workbench for making seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "MattFor", email = "mattfor@relaxy.xyz" }]
+keywords = ["gif", "ffmpeg", "tkinter", "discord", "steam", "video", "loop", "webp"]
+classifiers = [
+	"Development Status :: 5 - Production/Stable",
+	"Environment :: X11 Applications",
+	"Environment :: Win32 (MS Windows)",
+	"Environment :: MacOS X",
+	"Intended Audience :: End Users/Desktop",
+	"License :: OSI Approved :: MIT License",
+	"Operating System :: OS Independent",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Topic :: Multimedia :: Video :: Conversion",
+]
+dependencies = ["pillow>=10.3"]
+
+[project.optional-dependencies]
+dev = [
+	"pytest>=8.2",
+	"ruff==0.16.5",
+	"basedpyright==1.40.2",
+	"pre-commit>=4",
+]
+
+[project.scripts]
+gif-studio = "gif_studio.__main__:main"
+
+[project.gui-scripts]
+gif-studio-gui = "gif_studio.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/MattFor/gif-studio"
+Repository = "https://github.com/MattFor/gif-studio"
+Issues = "https://github.com/MattFor/gif-studio/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gif_studio"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -1,0 +1,165 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  appimage:
+    name: Linux AppImage
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y python3-tk tk-dev zsync ffmpeg curl xvfb
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: pip install -e . pyinstaller
+      - name: Build and smoke-test AppImage
+        run: bash packaging/build-appimage.sh
+      - name: Upload AppImage artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-appimage
+          path: dist/GIF-Studio-x86_64.AppImage*
+
+  windows:
+    name: Windows portable (.zip)
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: pip install -e . pyinstaller
+      - name: Build and smoke-test Windows bundle
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onedir --windowed --name gif-studio `
+            --paths src --hidden-import PIL._tkinter_finder `
+            --add-data "data/gif-studio.png;data" `
+            --icon data/gif-studio.ico src/gif_studio/__main__.py
+          pyinstaller --noconfirm --clean --onedir --console --name gif-studio-cli `
+            --paths src --hidden-import PIL._tkinter_finder `
+            --add-data "data/gif-studio.png;data" `
+            --icon data/gif-studio.ico src/gif_studio/__main__.py
+          Copy-Item dist/gif-studio-cli/gif-studio-cli.exe dist/gif-studio/
+          ./dist/gif-studio/gif-studio-cli.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./dist/gif-studio/gif-studio-cli.exe --list-presets | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:GIF_STUDIO_SMOKE_EXIT = "1"
+          $p = Start-Process -FilePath ./dist/gif-studio/gif-studio.exe -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          Remove-Item Env:GIF_STUDIO_SMOKE_EXIT
+          New-Item -ItemType Directory -Force -Path release-dist | Out-Null
+          Compress-Archive -Path dist/gif-studio -DestinationPath release-dist/gif-studio-windows-x86_64.zip
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: release-dist/gif-studio-windows-x86_64.zip
+
+  macos:
+    name: macOS bundle (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: pip install -e . pyinstaller
+      - name: Build and smoke-test macOS bundle
+        run: |
+          mkdir -p build/gif-studio.iconset
+          for sz in 16 32 64 128 256; do
+            sips -z "$sz" "$sz" data/gif-studio.png --out "build/gif-studio.iconset/icon_${sz}x${sz}.png" >/dev/null
+          done
+          sips -z 32 32 data/gif-studio.png --out build/gif-studio.iconset/icon_16x16@2x.png >/dev/null
+          sips -z 64 64 data/gif-studio.png --out build/gif-studio.iconset/icon_32x32@2x.png >/dev/null
+          sips -z 256 256 data/gif-studio.png --out build/gif-studio.iconset/icon_128x128@2x.png >/dev/null
+          iconutil -c icns build/gif-studio.iconset -o build/gif-studio.icns
+          pyinstaller --noconfirm --clean --onedir --windowed --name "GIF Studio" \
+            --paths src --hidden-import PIL._tkinter_finder \
+            --icon build/gif-studio.icns \
+            --add-data "data/gif-studio.png:data" src/gif_studio/__main__.py
+          "./dist/GIF Studio.app/Contents/MacOS/GIF Studio" --version
+          "./dist/GIF Studio.app/Contents/MacOS/GIF Studio" --list-presets >/dev/null
+          GIF_STUDIO_SMOKE_EXIT=1 "./dist/GIF Studio.app/Contents/MacOS/GIF Studio"
+          mkdir -p release-dist
+          tar -czf "release-dist/gif-studio-macos-${{ matrix.arch }}.tar.gz" -C dist "GIF Studio.app"
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-macos-${{ matrix.arch }}
+          path: release-dist/gif-studio-macos-${{ matrix.arch }}.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: [ci, appimage, windows, macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Verify tag matches pyproject.toml version
+        run: |
+          tag_ver="${GITHUB_REF_NAME#v}"
+          pkg_ver=$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')
+          [ "$pkg_ver" = "$tag_ver" ] || { echo "pyproject.toml says $pkg_ver, tag says $tag_ver"; exit 1; }
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          {
+            echo "- **Linux:** make \`GIF-Studio-x86_64.AppImage\` executable and run it (requires \`ffmpeg\` on \`PATH\`, optional \`yt-dlp\` for URLs)."
+            echo "- **Windows:** unpack \`gif-studio-windows-x86_64.zip\` and run \`gif-studio.exe\` (or \`gif-studio-cli.exe\` from a terminal)."
+            echo "- **macOS:** unpack \`gif-studio-macos-arm64.tar.gz\` (Apple silicon) or \`gif-studio-macos-x86_64.tar.gz\` (Intel) and open \`GIF Studio.app\`. The app is not signed by Apple: on first launch, choose **Open Anyway** under System Settings > **Privacy & Security**."
+            echo
+            awk -v h="## [$v]" 'index($0, h) == 1 {p = 1; next} /^## \[/ || /^\[[0-9]/ {p = 0} p' CHANGELOG.md
+          } > release-notes.md
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: GIF Studio ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: dist/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
