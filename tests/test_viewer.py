@@ -12,6 +12,7 @@ import tkinter as tk
 from types import SimpleNamespace
 
 from gui_helpers import has_display, pump, run_for
+from PIL import ImageTk
 import pytest
 
 from gif_studio.gui import viewer as viewer_mod
@@ -46,15 +47,24 @@ def shown_grey(v: GifViewer) -> int:
 
 
 def record_frames(root: tk.Tk, v: GifViewer, count: int, timeout: float = 10.0) -> list[tuple[int, float]]:
+	"""Every frame the viewer draws, with its time; polling v.cur would miss frames one update() runs together."""
 	seen = [(v.cur, time.monotonic())]
-	end = time.monotonic() + timeout
-	while len(seen) < count:
-		assert time.monotonic() < end, f"playback stalled at {seen}"
-		root.update()
-		if v.cur != seen[-1][0]:
-			seen.append((v.cur, time.monotonic()))
-		time.sleep(0.001)
-	return seen
+	show = v._show
+
+	def spy(idx: int, photo: ImageTk.PhotoImage) -> None:
+		show(idx, photo)
+		seen.append((idx, time.monotonic()))
+
+	v._show = spy  # pyright: ignore[reportAttributeAccessIssue]
+	try:
+		end = time.monotonic() + timeout
+		while len(seen) < count:
+			assert time.monotonic() < end, f"playback stalled at {seen}"
+			root.update()
+			time.sleep(0.001)
+	finally:
+		del v._show  # no reference cycle may outlive the test
+	return seen[:count]
 
 
 def test_first_frame_is_up_before_the_event_loop(root: tk.Tk, gif_factory) -> None:
