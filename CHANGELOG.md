@@ -4,7 +4,7 @@ All notable changes to GIF Studio are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 13:37 CET 19-12-2026
 
 ### Added
 
@@ -37,4 +37,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Remembered window size, folders and export choices.
 - Linux AppImage (with `.zsync` update data), Windows portable zip, and macOS apps for Apple silicon and Intel.
 
+[1.1.0]: https://github.com/MattFor/gif-studio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/MattFor/gif-studio/releases/tag/v1.0.0
