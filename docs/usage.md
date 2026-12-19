@@ -18,7 +18,7 @@ GIF Studio calls `ffmpeg` and `ffprobe` (version 5.1 or newer), and `yt-dlp` to 
 5. Optional: press `0` (or tick `Rotate start`) to choose the clip's first frame. A static Discord avatar shows that frame when nobody hovers over it. The loop still plays every frame in order.
 6. Choose a loop mode (`Straight cut`, `Ping-pong`, `Crossfade dissolve` or `Black pad + fade-in`). Press `Space` (`Play Loop`) to watch the loop, or `Seam` to watch only the join. While it plays, an amber line on the timeline marks the source frame on screen, so it runs back in `Ping-pong` and skips cutouts.
 7. Set rotation, flips and framing (`Full frame`, `Crop 1:1`, `Crop 17:6`, `Crop 5:2`, `Stretch` or `Pad`). In a crop mode, drag the crop box on the preview and use the mouse wheel to zoom it.
-8. Press `Add / Save` and `New` to queue more clips from the same video. Then open the `Export` tab, pick presets, widths and frame rates, and press `Export All` (`Ctrl+E`).
+8. Press `Add / Save` and `New` to queue more clips from the same video. Then open the `Export` tab, pick presets, widths and frame rates, and press `Export All` (`Ctrl+E`). Press `View` to watch the results in the viewer.
 
 ## Keyboard and mouse
 
@@ -44,6 +44,33 @@ GIF Studio calls `ffmpeg` and `ffprobe` (version 5.1 or newer), and `yt-dlp` to 
 | Drag a range edge         | Move `In` or `Out`                               |
 
 On macOS, use `Cmd` in place of `Ctrl`.
+
+## Viewer
+
+GIF Studio is also a quick viewer for GIF, animated WebP and APNG files, and for PNG, JPEG and BMP. `gif-studio loop.gif` opens the viewer, not the workbench. On Linux and Windows, so does a GIF opened from the file manager when GIF Studio is its default app. The viewer has no menus or panels. It shows the image at its real size, or smaller when it does not fit the screen. On a scaled (HiDPI) desktop, it shows the image as large as a browser does. Each frame plays for its own delay, and a delay of 0 or 10 ms plays as 100 ms, as in a browser. The info bar shows for a moment when the image opens or the mouse moves.
+
+- Several files, or a folder, open together: `gif-studio *.gif` or `gif-studio gifs/`.
+- `E` opens the file in the workbench to cut a new loop from it. `gif-studio --edit loop.gif` starts there directly, and `--view` forces the viewer.
+- In the workbench, `View` on the Export tab (or `File > View Exported Files`) opens the viewer on everything in the output folder. `File > View GIF...` opens any file.
+- The viewer keeps the decoded frames of a loop that fits in memory (128 MiB), so a playing loop costs almost no CPU. A larger one decodes as it plays.
+
+| Input                    | Action                             |
+|--------------------------|------------------------------------|
+| `Space`                  | Play or pause                      |
+| `,` / `.`                | Previous / next frame              |
+| `Left` / `Right`         | Previous / next file in the folder |
+| `Home` / `End`           | First / last file                  |
+| Wheel, `+` / `-`         | Zoom about the cursor              |
+| `0` / `1`                | Fit to the window / actual size    |
+| Drag                     | Move a zoomed image                |
+| `[` / `]`, `\`           | Slower / faster, normal speed      |
+| `F`, `F11`, double-click | Full screen                        |
+| `B`                      | Background: dark, checkered, light |
+| `I`                      | Keep the info bar shown            |
+| `E`                      | Edit in GIF Studio                 |
+| `Ctrl+O`                 | Open a file                        |
+| Right-click              | Menu with all of the above         |
+| `Esc`, `Q`               | Leave full screen, or close        |
 
 ## Format presets
 

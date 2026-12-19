@@ -111,6 +111,11 @@ EOF
     APPIMAGE_EXTRACT_AND_RUN=1 ./GIF-Studio-x86_64.AppImage --list-presets >/dev/null
     if command -v xvfb-run >/dev/null 2>&1; then
         xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 GIF_STUDIO_SMOKE_EXIT=1 ./GIF-Studio-x86_64.AppImage
+        # The viewer paints a GIF and an animated WebP, so the bundle carries both decoders
+        "${PYTHON:-python3}" "$ROOT/packaging/smoke-images.py" "$WORK_DIR/smoke" >/dev/null
+        for img in "$WORK_DIR/smoke/smoke.gif" "$WORK_DIR/smoke/smoke.webp"; do
+            xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 GIF_STUDIO_SMOKE_EXIT=1 ./GIF-Studio-x86_64.AppImage "$img"
+        done
     fi
 )
 

@@ -11,6 +11,9 @@
       It supports frame-accurate range picking, cutout exclusions, circular Frame 0 rotation for Discord static avatars,
       rotation and flips, interactive crop guides, and automatic platform size-cap fitting.
     </p>
+    <p>
+      It is also a fast, bare viewer for GIF, animated WebP and APNG files that plays each frame at its own delay.
+    </p>
   </description>
   <launchable type="desktop-id">io.github.mattfor.gif-studio.desktop</launchable>
   <url type="homepage">https://github.com/MattFor/gif-studio</url>

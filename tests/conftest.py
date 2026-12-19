@@ -56,3 +56,20 @@ def numbered_mp4(tmp_path_factory: pytest.TempPathFactory) -> Path:
 		str(out),
 	)
 	return out
+
+
+def write_gif(path: Path, durations: list[int], size: tuple[int, int] = (40, 30)) -> Path:
+	"""GIF whose frame N is a solid grey of N*20, with the given per-frame delays in ms."""
+	from PIL import Image
+
+	frames = [Image.new("RGB", size, (i * 20 % 256,) * 3) for i in range(len(durations))]
+	frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations, loop=0, disposal=2)
+	return path
+
+
+@pytest.fixture
+def gif_factory(tmp_path: Path):
+	def make(name: str, durations: list[int], size: tuple[int, int] = (40, 30)) -> Path:
+		return write_gif(tmp_path / name, durations, size)
+
+	return make

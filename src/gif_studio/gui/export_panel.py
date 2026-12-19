@@ -44,6 +44,7 @@ class ExportPanel(ttk.Frame):
 		master: tk.Misc,
 		on_browse_dir: Callable[[], None],
 		on_open_dir: Callable[[], None],
+		on_view_dir: Callable[[], None],
 		on_export: Callable[[], None],
 		on_cancel: Callable[[], None],
 		on_config_changed: Callable[[], None],
@@ -86,7 +87,10 @@ class ExportPanel(ttk.Frame):
 		ttk.Button(out_row, text="Browse", style="Compact.TButton", command=on_browse_dir).grid(
 			row=0, column=1, padx=(0, 4)
 		)
-		ttk.Button(out_row, text="Open", style="Compact.TButton", command=on_open_dir).grid(row=0, column=2)
+		ttk.Button(out_row, text="Open", style="Compact.TButton", command=on_open_dir).grid(
+			row=0, column=2, padx=(0, 4)
+		)
+		ttk.Button(out_row, text="View", style="Compact.TButton", command=on_view_dir).grid(row=0, column=3)
 
 		# Resolution and FPS matrix
 		ttk.Label(body, text="Resolution and FPS matrix", style="Section.TLabel").grid(

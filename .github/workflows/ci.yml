@@ -58,3 +58,24 @@ jobs:
         run: pip install -e . pytest>=8.2
       - name: Run pytest (GUI tests on Xvfb)
         run: xvfb-run -a pytest
+
+  viewer:
+    name: Viewer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package and pytest
+        run: pip install -e . pytest>=8.2
+      # The viewer needs no ffmpeg, so its tests run on the real Windows and macOS window systems
+      - name: Run viewer tests
+        run: pytest tests/test_animation.py tests/test_viewer.py

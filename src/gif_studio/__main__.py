@@ -7,21 +7,19 @@ from pathlib import Path
 import sys
 
 from gif_studio import __version__
-from gif_studio.models import ProjectConfig, human_bytes
-from gif_studio.pipeline import run_batch_export
-from gif_studio.presets import PRESETS
-from gif_studio.probe import MediaToolError, download_url, probe_video
 
 
 def build_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(
 		prog="gif-studio",
 		description="Cross-platform workbench for seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP.",
+		epilog="GIF, WebP, PNG and JPEG files and folders open in the viewer; videos, links and projects open in the workbench.",
 	)
 	parser.add_argument(
-		"source",
-		nargs="?",
-		help="Video file, video link, or .gifstudio.json project to open on startup",
+		"sources",
+		nargs="*",
+		metavar="source",
+		help="Video file, video link, .gifstudio.json project, or images and folders to view",
 	)
 	parser.add_argument(
 		"-p",
@@ -34,6 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
 		action="store_true",
 		help="Run headless batch export for --project without launching the GUI",
 	)
+	mode = parser.add_mutually_exclusive_group()
+	mode.add_argument("--view", action="store_true", help="Open the sources in the viewer")
+	mode.add_argument("--edit", action="store_true", help="Open a GIF or WebP in the workbench, not the viewer")
 	parser.add_argument(
 		"--version",
 		action="version",
@@ -48,6 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _run_headless_export(project_path: Path) -> int:
+	from gif_studio.models import ProjectConfig, human_bytes
+	from gif_studio.pipeline import run_batch_export
+	from gif_studio.probe import download_url, probe_video
+
 	config = ProjectConfig.load(project_path)
 	src_path = Path(config.source_path) if config.source_path else None
 	if (src_path is None or not src_path.is_file()) and config.source_url:
@@ -72,20 +77,31 @@ def _run_headless_export(project_path: Path) -> int:
 	return 0
 
 
+def _opens_in_viewer(sources: list[str]) -> bool:
+	from gif_studio.animation import is_viewable
+
+	return bool(sources) and all(is_viewable(Path(s).expanduser()) for s in sources)
+
+
 def main(argv: list[str] | None = None) -> int:
 	args = build_parser().parse_args(argv)
 	if args.list_presets:
+		from gif_studio.presets import PRESETS
+
 		for meta in PRESETS:
 			print(f"{meta.preset_id:<24} {meta.folder:<24} {meta.summary}")
 		return 0
 
-	if args.project is None and args.source and args.source.lower().endswith(".json"):
-		args.project, args.source = Path(args.source), None
+	sources: list[str] = list(args.sources)
+	if args.project is None and len(sources) == 1 and sources[0].lower().endswith(".json"):
+		args.project, sources = Path(sources[0]), []
 
 	if args.export:
 		if args.project is None:
 			print("Error: --export requires --project FILE.", file=sys.stderr)
 			return 2
+		from gif_studio.probe import MediaToolError
+
 		try:
 			return _run_headless_export(args.project)
 		except MediaToolError as exc:
@@ -97,9 +113,14 @@ def main(argv: list[str] | None = None) -> int:
 		except KeyboardInterrupt:
 			return 130
 
+	if args.project is None and (args.view or (not args.edit and _opens_in_viewer(sources))):
+		from gif_studio.gui.viewer import run_viewer
+
+		return run_viewer(sources)
+
 	from gif_studio.gui.app import run_gui
 
-	return run_gui(initial_source=args.source, initial_project=args.project)
+	return run_gui(initial_source=sources[0] if sources else None, initial_project=args.project)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 [![CI](https://github.com/MattFor/gif-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/MattFor/gif-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Cross-platform desktop workbench for making seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP from local videos or URLs.
+Cross-platform desktop workbench for making seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP from local videos or URLs. It is also a fast, bare GIF viewer.
 
 ![GIF Studio](docs/screenshot.png)
 
@@ -15,6 +15,7 @@ Cross-platform desktop workbench for making seamless looping GIFs, Discord profi
 - Crop, pad or stretch to square and banner shapes, rotate and flip, and drag the crop box on the preview.
 - Export whole sets in one go: Discord avatars, banners, emoji and stickers, Steam artwork, WebP, HQ GIF and MP4. GIF Studio shrinks files with a platform size limit until they fit.
 - Save clips as a project and re-export it later from the command line.
+- Open a GIF, WebP or APNG and it plays at once, at its real speed, in a window with no menus. Arrow keys go through the folder, and `E` sends the file to the workbench.
 
 ## Requirements
 
@@ -36,17 +37,21 @@ pipx install ./gif-studio
 # Open the workbench
 gif-studio
 
-# Open a video, a link or a saved project
+# Open a video, a link or a saved project in the workbench
 gif-studio clip.mp4
 gif-studio "https://www.youtube.com/watch?v=nsc6sx-NXMU"
 gif-studio clips.gifstudio.json
+
+# View GIFs (a folder or several files go through in order); --edit opens one in the workbench
+gif-studio loop.gif
+gif-studio --edit loop.gif
 
 # List the export presets, or export a saved project without the window
 gif-studio --list-presets
 gif-studio --project clips.gifstudio.json --export
 ```
 
-Press F1 in the app for the keyboard shortcuts. See [docs/usage.md](docs/usage.md) for the workflow, presets, platform setup and troubleshooting.
+Press F1 in the app or the viewer for the keyboard shortcuts. See [docs/usage.md](docs/usage.md) for the workflow, the viewer, presets, platform setup and troubleshooting.
 
 ## Contributing
 

@@ -67,6 +67,11 @@ jobs:
           $env:GIF_STUDIO_SMOKE_EXIT = "1"
           $p = Start-Process -FilePath ./dist/gif-studio/gif-studio.exe -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          python packaging/smoke-images.py build/smoke
+          foreach ($img in "build/smoke/smoke.gif", "build/smoke/smoke.webp") {
+            $p = Start-Process -FilePath ./dist/gif-studio/gif-studio.exe -ArgumentList (Resolve-Path $img) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          }
           Remove-Item Env:GIF_STUDIO_SMOKE_EXIT
           New-Item -ItemType Directory -Force -Path release-dist | Out-Null
           Compress-Archive -Path dist/gif-studio -DestinationPath release-dist/gif-studio-windows-x86_64.zip
@@ -113,6 +118,10 @@ jobs:
           "./dist/GIF Studio.app/Contents/MacOS/GIF Studio" --version
           "./dist/GIF Studio.app/Contents/MacOS/GIF Studio" --list-presets >/dev/null
           GIF_STUDIO_SMOKE_EXIT=1 "./dist/GIF Studio.app/Contents/MacOS/GIF Studio"
+          python packaging/smoke-images.py build/smoke
+          for img in build/smoke/smoke.gif build/smoke/smoke.webp; do
+            GIF_STUDIO_SMOKE_EXIT=1 "./dist/GIF Studio.app/Contents/MacOS/GIF Studio" "$img"
+          done
           mkdir -p release-dist
           tar -czf "release-dist/gif-studio-macos-${{ matrix.arch }}.tar.gz" -C dist "GIF Studio.app"
       - name: Upload macOS package

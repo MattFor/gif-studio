@@ -4,6 +4,23 @@ All notable changes to GIF Studio are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A fast, bare viewer for GIF, animated WebP and APNG files (and PNG, JPEG and BMP). It shows the first frame at once and plays each frame for its own delay. It also steps frames, zooms and pans, goes full screen, and shows transparency on a dark, checkered or light background. Arrow keys go through the files in the folder, right-click opens a menu, and F1 lists the keys.
+- `E` in the viewer opens the file in the workbench. In the workbench, `View` on the Export tab and `File > View Exported Files` open your exports in the viewer, and `File > View GIF...` opens any file.
+- `--view` and `--edit` options. Several files, or a folder, open together in the viewer.
+
+### Changed
+
+- `gif-studio loop.gif` now opens the viewer. On Linux and Windows, so does a GIF or WebP opened from the file manager. To open one in the workbench, press `E` in the viewer or use `--edit`.
+- The Linux desktop entry also opens WebP files and takes several files at once.
+
+### Fixed
+
+- `[` and `]` jump to `In` and `Out` with every Tk version (Tk 9 reports these keys differently).
+
 ## [1.0.0] - 19:16 CET 12-12-2026
 
 ### Added

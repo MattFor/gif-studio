@@ -1,43 +1,22 @@
 """Drive the real Tk window: scrubbing, loop preview, and project files. Skipped without a display."""
 
-from collections.abc import Callable
 import contextlib
+import gc
 from io import BytesIO
 from pathlib import Path
-import sys
 import threading
 import time
 import tkinter as tk
 from types import SimpleNamespace
 
+from gui_helpers import has_display, pump
 from PIL import Image
 import pytest
 
 from gif_studio.gui import app as app_mod
 from gif_studio.models import ClipSpec, ProjectConfig
 
-
-def _has_display() -> bool:
-	if sys.platform == "darwin":
-		# A probe root destroyed before any update() makes the next root's update() segfault (Tk 9)
-		return True
-	try:
-		root = tk.Tk()
-	except tk.TclError:
-		return False
-	root.destroy()
-	return True
-
-
-pytestmark = pytest.mark.skipif(not _has_display(), reason="needs a display (run under xvfb-run)")
-
-
-def pump(win: tk.Tk, until: Callable[[], bool], timeout: float = 15.0) -> None:
-	end = time.monotonic() + timeout
-	while not until():
-		assert time.monotonic() < end, "timed out waiting for the GUI"
-		win.update()
-		time.sleep(0.01)
+pytestmark = pytest.mark.skipif(not has_display(), reason="needs a display (run under xvfb-run)")
 
 
 @pytest.fixture
@@ -49,6 +28,7 @@ def win(monkeypatch: pytest.MonkeyPatch):
 	yield w
 	with contextlib.suppress(tk.TclError):  # a test may have closed it
 		w.destroy()
+	gc.collect()  # free Tk objects here, never inside a worker thread of the next test
 
 
 def _no_dialogs(*_a, **_k) -> bool | None:
@@ -345,3 +325,27 @@ def test_open_path_dispatches_projects_and_links(
 def test_clip_spec_equality_drives_loop_cache() -> None:
 	assert ClipSpec(start_frame=1) == ClipSpec(start_frame=1)
 	assert ClipSpec(start_frame=1) != ClipSpec(start_frame=2)
+
+
+def test_viewer_opened_from_the_workbench_hands_its_file_over(win: app_mod.GifStudioWindow, gif_factory) -> None:
+	path = gif_factory("x.gif", [40] * 6, size=(64, 48))
+	win._open_viewer([path], list_siblings=False)
+	viewer = win._viewers[-1]
+	assert viewer.frames_shown >= 1 and viewer.error is None
+	viewer.edit()
+	pump(win, lambda: win.video is not None and win.video.path == path.resolve())
+	assert viewer.closed
+	assert win.video is not None and win.video.frame_count == 6
+
+
+def test_view_exported_files(win: app_mod.GifStudioWindow, gif_factory, tmp_path: Path) -> None:
+	out = tmp_path / "out"
+	win.export_panel.set_output_dir(out)
+	win._view_output_dir()
+	assert "No GIF or WebP files" in win.status_var.get()
+	(out / "discord-pfp").mkdir(parents=True)
+	gif = gif_factory("x.gif", [40, 40])
+	gif.rename(out / "discord-pfp" / "x.gif")
+	win._view_output_dir()
+	assert win._viewers[-1].files == [out / "discord-pfp" / "x.gif"]
+	win._viewers[-1].close()

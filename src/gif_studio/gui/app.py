@@ -15,11 +15,23 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import traceback
+from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlparse
 
 from PIL import Image, ImageTk
 
 from gif_studio import __version__
+from gif_studio.animation import VIEWABLE_SUFFIXES, list_images
+from gif_studio.gui.common import (
+	IS_MAC,
+	MOD,
+	MOD_LABEL,
+	enable_windows_dpi_awareness,
+	keysym,
+	load_window_icon,
+	ui_scale,
+	work_area,
+)
 from gif_studio.gui.export_panel import ExportPanel
 from gif_studio.gui.preview import PreviewCanvas, pil_from_png
 from gif_studio.gui.theme import (
@@ -71,10 +83,11 @@ from gif_studio.probe import (
 	require_binary,
 )
 
-IS_MAC = sys.platform == "darwin"
-MOD = "Command" if IS_MAC else "Control"
-MOD_LABEL = "Cmd" if IS_MAC else "Ctrl"
+if TYPE_CHECKING:
+	from gif_studio.gui.viewer import GifViewer
+
 VIDEO_TYPES = "*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.gif"
+VIEW_TYPES = " ".join(f"*{s}" for s in sorted(VIEWABLE_SUFFIXES))
 STRIP_RADIUS = 3
 STRIP_DEBOUNCE_MS = 120
 
@@ -120,21 +133,6 @@ ROTATION_LABELS: list[tuple[str, int]] = [
 ]
 
 
-def ui_scale(root: tk.Tk) -> float:
-	"""Return the factor for pixel sizes: Tk scales fonts with the screen DPI, but not pixel widths."""
-	override = os.environ.get("GIF_STUDIO_SCALE", "")
-	try:
-		forced = float(override) if override else 0.0
-	except ValueError:
-		forced = 0.0
-	if 0.5 <= forced <= 4.0:
-		root.tk.call("tk", "scaling", forced * 96 / 72)
-		return forced
-	if IS_MAC:
-		return 1.0  # macOS scales Retina screens itself
-	return max(1.0, root.winfo_fpixels("1i") / 96.0)
-
-
 def _queue_line(clip: ClipSpec) -> str:
 	rot_tag = f" {clip.rotation}d" if clip.rotation else ""
 	return f" {clip.clean_name():<20} {clip.start_frame}..{clip.end_frame} {clip.loop_mode}{rot_tag}"
@@ -150,7 +148,7 @@ class GifStudioWindow(tk.Tk):
 		self._thumb_w, self._thumb_h = self._px(64), self._px(46)
 		self.title("GIF Studio")
 		self._apply_start_geometry()
-		self._load_window_icon()
+		self._win_icon = load_window_icon(self)
 
 		apply_dark_theme(self, self._scale)
 		_, _, self._mono_font = ui_fonts()
@@ -191,6 +189,7 @@ class GifStudioWindow(tk.Tk):
 		self._thumb_frame_nums: list[int] = [-1] * (2 * STRIP_RADIUS + 1)
 		self._empty_thumb: tk.PhotoImage = tk.PhotoImage(width=1, height=1)
 		self._scrollables: list[tk.Canvas] = []
+		self._viewers: list[GifViewer] = []
 
 		self._build_menu()
 		self._build_topbar()
@@ -224,7 +223,7 @@ class GifStudioWindow(tk.Tk):
 			w, h = (int(v) for v in saved.split("x"))
 		except ValueError:
 			w, h = self._px(1280), self._px(780)
-		wx, wy, ww, wh = _work_area(self)
+		wx, wy, ww, wh = work_area(self)
 		# Leave room for the title bar and borders on small laptop screens
 		max_w, max_h = ww - 40, wh - self._px(50)
 		min_w, min_h = min(self._px(980), max_w), min(self._px(600), max_h)
@@ -314,6 +313,8 @@ class GifStudioWindow(tk.Tk):
 		file_m.add_separator()
 		file_m.add_command(label="Export All", accelerator=f"{MOD_LABEL}+E", command=self._start_batch_export)
 		file_m.add_command(label="Open Output Folder", command=self._open_output_dir)
+		file_m.add_command(label="View Exported Files", command=self._view_output_dir)
+		file_m.add_command(label="View GIF...", command=self._choose_view_file)
 		if not IS_MAC:
 			file_m.add_separator()
 			file_m.add_command(label="Quit", accelerator=f"{MOD_LABEL}+Q", command=self._on_close)
@@ -349,27 +350,6 @@ class GifStudioWindow(tk.Tk):
 	def _focus_url(self) -> None:
 		self.url_entry.focus_set()
 		self.url_entry.select_range(0, "end")
-
-	def _load_window_icon(self) -> None:
-		root_candidates: list[Path] = []
-		meipass = getattr(sys, "_MEIPASS", None)
-		if meipass:
-			root_candidates.append(Path(str(meipass)) / "data" / "gif-studio.png")
-		appdir = os.environ.get("APPDIR")
-		if appdir:
-			root_candidates.append(Path(appdir) / "gif-studio.png")
-		here = Path(__file__).resolve()
-		for depth in (3, 2):
-			if len(here.parents) > depth:
-				root_candidates.append(here.parents[depth] / "data" / "gif-studio.png")
-		for icon_path in root_candidates:
-			if icon_path.is_file():
-				try:
-					self._win_icon = tk.PhotoImage(file=str(icon_path))
-					self.iconphoto(True, self._win_icon)
-					return
-				except Exception:
-					return
 
 	def _drain_ui_queue(self) -> None:
 		while True:
@@ -559,6 +539,7 @@ class GifStudioWindow(tk.Tk):
 			self.notebook,
 			on_browse_dir=self._choose_output_dir,
 			on_open_dir=self._open_output_dir,
+			on_view_dir=self._view_output_dir,
 			on_export=self._start_batch_export,
 			on_cancel=self._cancel_export,
 			on_config_changed=self._on_export_config_changed,
@@ -837,7 +818,7 @@ class GifStudioWindow(tk.Tk):
 	def _on_key_press(self, event: tk.Event[tk.Misc]) -> None:
 		if self._typing_focus() or int(event.state) & 0x4 or (IS_MAC and int(event.state) & 0x8):
 			return  # typing, or a Ctrl/Cmd shortcut
-		ks = event.keysym
+		ks = keysym(event)
 		shift = bool(int(event.state) & 0x1)
 		step = 10 if shift else 1
 		if ks == "space":
@@ -1705,6 +1686,46 @@ class GifStudioWindow(tk.Tk):
 		self.export_panel.apply_to_config(self.config_obj)
 		open_in_file_manager(self.config_obj.resolved_output_dir())
 
+	def _view_output_dir(self) -> None:
+		self.export_panel.apply_to_config(self.config_obj)
+		out_dir = self.config_obj.resolved_output_dir()
+		files = [p for p in list_images(out_dir, recursive=True) if p.suffix.lower() in (".gif", ".webp")]
+		if not files:
+			self._set_status(f"No GIF or WebP files in {out_dir} yet. Export first.")
+			return
+		self._open_viewer(files, list_siblings=False)
+
+	def _choose_view_file(self) -> None:
+		selected = filedialog.askopenfilename(
+			parent=self,
+			title="View GIF",
+			initialdir=self._settings.get("view_dir") or str(self.config_obj.resolved_output_dir()),
+			filetypes=[("GIF and other images", VIEW_TYPES), ("All files", "*.*")],
+		)
+		if selected:
+			self._settings["view_dir"] = str(Path(selected).parent)
+			self._open_viewer([Path(selected)], list_siblings=True)
+
+	def _open_viewer(self, files: list[Path], list_siblings: bool) -> None:
+		"""Open a viewer window; its E key loads the file shown here as the source."""
+		from gif_studio.gui.viewer import GifViewer
+
+		top = tk.Toplevel(self, class_="gif-studio")
+		top.withdraw()  # shown once sized to its first frame
+
+		def on_edit(path: Path) -> None:
+			viewer.close()
+			self.deiconify()
+			self.lift()
+			self._open_path(str(path))
+
+		viewer = GifViewer(top, files, on_edit=on_edit, list_siblings=list_siblings)
+		viewer.open_index(0)
+		top.deiconify()
+		self.after(200, viewer.list_siblings)
+		self._viewers.append(viewer)
+		self._viewers = [v for v in self._viewers if not v.closed]
+
 	def _update_export_plan(self) -> None:
 		self.export_panel.apply_to_config(self.config_obj)
 		if self.video is None or not self.config_obj.clips:
@@ -1798,35 +1819,9 @@ class GifStudioWindow(tk.Tk):
 			self._set_status("Cancelling export...")
 
 
-def _work_area(root: tk.Misc) -> tuple[int, int, int, int]:
-	"""Screen area outside taskbars and docks as (x, y, width, height)."""
-	if sys.platform == "win32":
-		try:
-			import ctypes
-			from ctypes import wintypes
-
-			rect = wintypes.RECT()
-			if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):  # type: ignore[attr-defined]  # SPI_GETWORKAREA
-				return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
-		except (AttributeError, OSError):
-			pass
-	# No portable work-area query in Tk: assume a panel or dock of about 60 px
-	return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight() - 60
-
-
-def _enable_windows_dpi_awareness() -> None:
-	# Without this, Windows bitmap-scales the whole window on high-DPI screens and text turns blurry
-	try:
-		import ctypes
-
-		ctypes.windll.shcore.SetProcessDpiAwareness(1)  # type: ignore[attr-defined]
-	except (AttributeError, OSError):
-		pass
-
-
 def run_gui(initial_source: str | None = None, initial_project: Path | None = None) -> int:
 	if sys.platform == "win32":
-		_enable_windows_dpi_awareness()
+		enable_windows_dpi_awareness()
 	win = GifStudioWindow(initial_source=initial_source, initial_project=initial_project)
 	if os.environ.get("GIF_STUDIO_SMOKE_EXIT") == "1":
 		win.update_idletasks()

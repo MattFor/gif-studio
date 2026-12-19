@@ -1,10 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=GIF Studio
-Comment=Desktop workbench for seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP
-Exec=gif-studio %f
+GenericName=GIF Maker and Viewer
+Comment=Make seamless looping GIFs, Discord profile assets and animated WebP, and view GIFs
+Exec=gif-studio %F
 Icon=gif-studio
 Terminal=false
-Categories=AudioVideo;Video;Graphics;
+Categories=AudioVideo;Video;Graphics;Viewer;
+Keywords=gif;webp;apng;viewer;video;loop;discord;steam;ffmpeg;
 StartupWMClass=gif-studio
-MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;image/gif;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;image/gif;image/webp;
