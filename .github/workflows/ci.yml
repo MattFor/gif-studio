@@ -60,22 +60,25 @@ jobs:
         run: xvfb-run -a pytest
 
   viewer:
-    name: Viewer (${{ matrix.os }})
+    name: Viewer (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, macos-15]
+        python-version: ["3.12", "3.14"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and pytest
         run: pip install -e . pytest>=8.2
+      - name: Show the Tk version
+        run: python -c "import tkinter; print('Tk', tkinter.Tcl().eval('info patchlevel'))"
       # The viewer needs no ffmpeg, so its tests run on the real Windows and macOS window systems
       - name: Run viewer tests
         run: pytest tests/test_animation.py tests/test_viewer.py
