@@ -14,7 +14,17 @@ from PIL import Image, ImageFile
 # A cut-off download still shows the frames it holds, as browsers do
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
-VIEWABLE_SUFFIXES = frozenset({".gif", ".webp", ".apng", ".png", ".jpg", ".jpeg", ".bmp"})
+# Only these decoders run, whatever a file with one of these names really holds
+FORMATS = {
+	".gif": "GIF",
+	".webp": "WEBP",
+	".apng": "PNG",
+	".png": "PNG",
+	".jpg": "JPEG",
+	".jpeg": "JPEG",
+	".bmp": "BMP",
+}
+VIEWABLE_SUFFIXES = frozenset(FORMATS)
 MAX_LISTED_FILES = 5000
 
 
@@ -28,7 +38,7 @@ def is_viewable(path: Path) -> bool:
 
 def natural_key(name: str) -> list[int | str]:
 	"""Sort key that puts clip-2 before clip-10."""
-	return [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", name)]
+	return [int(t) if t.isdecimal() else t.casefold() for t in re.split(r"(\d+)", name)]
 
 
 def list_images(folder: Path, recursive: bool = False) -> list[Path]:
@@ -99,7 +109,12 @@ class DecodedFrame:
 
 def open_image(path: Path) -> tuple[Image.Image, int | None]:
 	"""Open an image and count its frames; the count is None when the file is damaged past frame 0."""
-	im = Image.open(path)
+	own = FORMATS.get(path.suffix.lower(), "GIF")
+	try:
+		# The file's own format first: Pillow loads every plugin it has to try another one
+		im = Image.open(path, formats=[own, *FORMATS.values()])
+	except Image.DecompressionBombError as exc:
+		raise ValueError("The image is too large to show.") from exc
 	try:
 		n = int(getattr(im, "n_frames", 1))
 	except (OSError, EOFError, ValueError, SyntaxError):
@@ -183,13 +198,11 @@ class FrameProducer:
 
 	def _run(self) -> None:
 		try:
-			im, n = open_image(self.path)
-		except (OSError, ValueError, SyntaxError) as exc:
+			im, self.n_frames = open_image(self.path)
+			with im:
+				self._decode_loop(im)
+		except Exception as exc:  # a broken file can raise anything, and the window waits for an answer
 			self.error = str(exc) or type(exc).__name__
-			return
-		self.n_frames = n
-		with im:
-			self._decode_loop(im)
 
 	def _decode_loop(self, im: Image.Image) -> None:
 		while True:
@@ -204,10 +217,9 @@ class FrameProducer:
 				im.seek(idx)
 				src = im.convert("RGBA")
 				delay = normalize_delay(im.info.get("duration"))
-			except (EOFError, OSError, ValueError, SyntaxError) as exc:
+			except Exception:
 				if idx == 0:
-					self.error = str(exc) or type(exc).__name__
-					return
+					raise
 				with self._cond:
 					# A damaged frame ends the animation: loop over the frames before it
 					self.n_frames = idx

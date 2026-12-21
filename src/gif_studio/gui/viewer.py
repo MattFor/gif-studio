@@ -188,7 +188,7 @@ class GifViewer:
 				im.seek(0)
 				src = im.convert("RGBA")
 				delay = normalize_delay(im.info.get("duration"))
-		except (OSError, ValueError, SyntaxError, EOFError) as exc:
+		except Exception as exc:  # a broken file can raise anything
 			self.error = str(exc) or type(exc).__name__
 			self.src_size = None
 			self._update_title()

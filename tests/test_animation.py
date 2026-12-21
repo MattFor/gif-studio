@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 
-from PIL import Image
+from PIL import GifImagePlugin, Image
 import pytest
 
 from gif_studio import __main__ as cli
@@ -16,6 +16,7 @@ from gif_studio.animation import (
 	list_images,
 	natural_key,
 	normalize_delay,
+	open_image,
 	render_frame,
 )
 
@@ -33,6 +34,7 @@ def test_natural_order_and_listing(tmp_path: Path) -> None:
 	assert [p.name for p in list_images(tmp_path)] == ["clip-1.webp", "Clip-2.gif", "clip-10.gif"]
 	assert [p.name for p in list_images(tmp_path, recursive=True)][-1] == "a.gif"
 	assert natural_key("a2") < natural_key("a10")
+	assert natural_key("5²5") == ["", 5, "²", 5, ""]
 	assert is_viewable(tmp_path) and is_viewable(tmp_path / "clip-10.gif")
 	assert not is_viewable(tmp_path / "x.mp4") and not is_viewable(tmp_path / "gone.gif")
 
@@ -117,6 +119,42 @@ def test_producer_reports_unreadable_file(tmp_path: Path) -> None:
 		assert time.monotonic() < end
 		time.sleep(0.01)
 	prod.stop()
+
+
+def test_huge_or_disguised_image_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	path = tmp_path / "a.png"
+	Image.new("RGB", (40, 40)).save(path)
+	with monkeypatch.context() as m:
+		m.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+		with pytest.raises(ValueError, match="too large"):
+			open_image(path)
+	Image.new("RGB", (4, 4)).save(path, "TIFF")
+	with pytest.raises(OSError):
+		open_image(path)
+
+
+@pytest.mark.parametrize("bad_frame", [0, 2])
+def test_producer_survives_any_decoder_error(gif_factory, monkeypatch: pytest.MonkeyPatch, bad_frame: int) -> None:
+	path = gif_factory("a.gif", [40, 40, 40, 40])
+	seek = GifImagePlugin.GifImageFile.seek
+
+	def broken(im: GifImagePlugin.GifImageFile, frame: int) -> None:
+		if frame == bad_frame:
+			raise IndexError("broken frame")
+		seek(im, frame)
+
+	monkeypatch.setattr(GifImagePlugin.GifImageFile, "seek", broken)
+	monkeypatch.setattr(GifImagePlugin.GifImageFile, "n_frames", 4)
+	prod = FrameProducer(path)
+	prod.start(View(1, (0.0, 0.0, 40.0, 30.0), (40, 30), 1.0), 0, None)
+	try:
+		end = time.monotonic() + 5
+		while prod.error is None and prod.n_frames != 2:
+			assert time.monotonic() < end
+			time.sleep(0.01)
+		assert prod.error == ("broken frame" if bad_frame == 0 else None)
+	finally:
+		prod.stop()
 
 
 def test_cli_sends_images_to_the_viewer_and_videos_to_the_workbench(

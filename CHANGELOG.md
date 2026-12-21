@@ -4,6 +4,18 @@ All notable changes to GIF Studio are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- GIF Studio needs Pillow 13 or later. Earlier versions have known security problems.
+- The viewer reads GIF, WebP, PNG, JPEG and BMP only. A file of another type with one of these names no longer opens.
+
+### Fixed
+
+- An image that is too large, or broken in an unusual way, shows a message. Before, the window stayed blank.
+- A folder with a file name such as `5²5.gif` opens.
+
 ## [1.1.0] - 13:37 CET 19-12-2026
 
 ### Added

@@ -26,7 +26,7 @@ classifiers = [
 	"Programming Language :: Python :: 3.14",
 	"Topic :: Multimedia :: Video :: Conversion",
 ]
-dependencies = ["pillow>=10.3"]
+dependencies = ["pillow>=13"]
 
 [project.optional-dependencies]
 dev = [
