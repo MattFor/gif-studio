@@ -6,7 +6,7 @@
 
 Cross-platform desktop workbench for making seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP from local videos or URLs. It is also a fast, bare GIF viewer.
 
-![GIF Studio](docs/screenshot.png)
+![The workbench plays a one-second loop of a rabbit with a skipping rope: the square crop, the filmstrip, the loop range on the timeline, the clip settings and three queued clips](docs/images/showcase.gif)
 
 ## Features
 
@@ -62,4 +62,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
 
-Screenshot sample frame from [【カロガド(病)】未完成婚姻論【UTAUカバー】 - 勇者ロクノセ](https://www.youtube.com/watch?v=nsc6sx-NXMU).
+The recording shows a clip from Big Buck Bunny, © copyright 2008, Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
