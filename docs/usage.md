@@ -2,9 +2,9 @@
 
 ## External tools
 
-GIF Studio calls `ffmpeg` and `ffprobe` (version 5.1 or newer), and `yt-dlp` to fetch links. When one is missing, it shows the install command for your OS.
+GIF Studio calls `ffmpeg` and `ffprobe` (version 5.1 or newer), and `yt-dlp` to fetch links. When one is missing, it shows the install command for the OS.
 
-- **Linux**: install `ffmpeg` and `yt-dlp` from your package manager (for example `sudo apt install ffmpeg yt-dlp` or `sudo xbps-install -S ffmpeg yt-dlp`).
+- **Linux**: install `ffmpeg` and `yt-dlp` from the package manager (for example `sudo apt install ffmpeg yt-dlp` or `sudo xbps-install -S ffmpeg yt-dlp`).
   - Fedora's stock `ffmpeg-free` has no H.264 encoder. GIF and WebP export work, but the `mp4` preset needs the full `ffmpeg` package from RPM Fusion.
 - **Windows**: `winget install Gyan.FFmpeg yt-dlp.yt-dlp`. GIF Studio also looks in the WinGet links folder, Scoop, Chocolatey and `C:\ffmpeg\bin`, so `PATH` does not have to change.
 - **macOS**: `brew install ffmpeg yt-dlp`. GIF Studio also looks in `/opt/homebrew/bin` and `/usr/local/bin`, which apps started from Finder do not have on `PATH`.
@@ -91,18 +91,18 @@ GIF Studio is also a quick viewer for GIF, animated WebP and APNG files, and for
 
 ## Projects and settings
 
-- A project (`.gifstudio.json`) stores the video path or link, every queued clip and the export settings. If the video has moved, GIF Studio looks for it next to the project file. If it is still missing, it fetches the saved link again, or keeps the clips while you pick the video with `Open Video`.
-- When you close the window with unsaved project changes, GIF Studio asks whether to save them.
+- A project (`.gifstudio.json`) stores the video path or link, every queued clip and the export settings. If the video has moved, GIF Studio looks for it next to the project file. If it is still missing, it fetches the saved link again, or keeps the clips until `Open Video` picks the video.
+- When the window closes with unsaved project changes, GIF Studio asks whether to save them.
 - GIF Studio remembers the window size, the last folders and the export choices in `settings.json`:
   - Linux: `~/.config/gif-studio/`
   - Windows: `%APPDATA%\gif-studio\`
   - macOS: `~/Library/Application Support/gif-studio/`
-- Exports go to `gifs/<video name>/` in your Pictures folder unless you choose another folder. Downloads are kept in the cache folder (`~/.cache/gif-studio/sources` on Linux), so a second fetch of the same link is instant.
+- Exports go to `gifs/<video name>/` in the Pictures folder, or in the folder chosen on the Export tab. Downloads are kept in the cache folder (`~/.cache/gif-studio/sources` on Linux), so a second fetch of the same link is instant.
 
 ## Troubleshooting
 
-- **The window is too small or too large on a high-DPI screen.** Windows and macOS scale it for you. On Linux, set the scale by hand, for example `GIF_STUDIO_SCALE=1.5 gif-studio`.
-- **MP4 or WebP export fails with "needs an ffmpeg build with ...".** Your `ffmpeg` lacks `libx264` or `libwebp`. Install a full build (see External tools); GIF export works without them.
+- **The window is too small or too large on a high-DPI screen.** Windows and macOS scale it automatically. On Linux, set the scale by hand, for example `GIF_STUDIO_SCALE=1.5 gif-studio`.
+- **MP4 or WebP export fails with "needs an ffmpeg build with ...".** The installed `ffmpeg` lacks `libx264` or `libwebp`. Install a full build (see External tools); GIF export works without them.
 - **macOS says the app cannot be opened.** The app is not signed by Apple. Open System Settings > Privacy & Security and choose `Open Anyway`, or run `xattr -dr com.apple.quarantine "GIF Studio.app"` once.
 - **Windows SmartScreen blocks `gif-studio.exe`.** Choose `More info`, then `Run anyway`.
 - **Something else fails.** Start GIF Studio from a terminal (on Windows, `gif-studio-cli.exe`) and include what it prints in a [bug report](https://github.com/MattFor/gif-studio/issues/new?template=bug_report.yml).

@@ -6,13 +6,22 @@
 
 Cross-platform desktop workbench for making seamless looping GIFs, Discord profile assets, Steam artwork, and animated WebP from local videos or URLs. It is also a fast, bare GIF viewer.
 
-![The workbench plays a one-second loop of a rabbit with a skipping rope: the square crop, the filmstrip, the loop range on the timeline, the clip settings and three queued clips](docs/images/showcase.gif)
+![The workbench plays a loop of 1.8 seconds: a pale character behind red barrier tape, with the square crop and the avatar circle, the filmstrip, the loop range on the timeline and three queued clips](docs/images/showcase.webp)
+
+The work in a good loop is the seam. GIF Studio cuts to the exact frame, plays the join again and again, and exports each
+size that Discord or Steam wants. Three loops from the clip above, as it exported them:
+
+<p>
+  <img src="docs/images/loop-01.webp" width="32%" alt="First exported loop: the character shouts behind red tape">
+  <img src="docs/images/loop-02.webp" width="32%" alt="Second exported loop, played forwards and backwards">
+  <img src="docs/images/loop-03.webp" width="32%" alt="Third exported loop, with a crossfade over the seam">
+</p>
 
 ## Features
 
-- Open a local video or paste a link (fetched with `yt-dlp`), then scrub frame by frame with a live filmstrip. Black intros are skipped for you.
+- Open a local video or paste a link (fetched with `yt-dlp`), then scrub frame by frame with a live filmstrip. Black intros are skipped.
 - Mark In and Out by key or by dragging the range edges, cut unwanted frames out of the middle, and pick which frame Discord shows on a static avatar.
-- Make the loop seamless with a straight cut, ping-pong, crossfade or fade from black, and watch the seam play before you export.
+- Make the loop seamless with a straight cut, ping-pong, crossfade or fade from black, and watch the seam play before the export.
 - Crop, pad or stretch to square and banner shapes, rotate and flip, and drag the crop box on the preview.
 - Export whole sets in one go: Discord avatars, banners, emoji and stickers, Steam artwork, WebP, HQ GIF and MP4. GIF Studio shrinks files with a platform size limit until they fit.
 - Save clips as a project and re-export it later from the command line.
@@ -20,7 +29,7 @@ Cross-platform desktop workbench for making seamless looping GIFs, Discord profi
 
 ## Requirements
 
-- `ffmpeg` and `ffprobe`, plus `yt-dlp` for links. GIF Studio tells you how to install them if they are missing.
+- `ffmpeg` and `ffprobe`, plus `yt-dlp` for links. When one is missing, GIF Studio shows the install command.
 - From source: Python 3.12+ with Tkinter. The release builds bundle Python.
 
 ## Install
@@ -62,4 +71,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
 
-The recording shows a clip from Big Buck Bunny, © copyright 2008, Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The pictures show loops from [【カロガド(病)】未完成婚姻論【UTAUカバー】 - 勇者ロクノセ](https://www.youtube.com/watch?v=nsc6sx-NXMU). The video belongs to its makers and is not part of the MIT licence.
